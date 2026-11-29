@@ -22,6 +22,10 @@ class ShoppingRepositoryRemote implements ShoppingRepository {
       _api.read(server, '/api/shopping/lists', parseShoppingOverview);
 
   @override
+  Future<Result<List<ShoppingGroup>>> groups(ServerAddress server) =>
+      _api.read(server, '/api/auth/my-groups', parseShoppingGroups);
+
+  @override
   Future<Result<List<ShoppingItem>>> items(
     ServerAddress server,
     String listId,
@@ -89,6 +93,11 @@ ShoppingOverview? parseShoppingOverview(Object? json) {
           id: id,
           name: name,
           open: (l['open'] as num?)?.toInt() ?? 0,
+          visibility: switch (l['visibility']) {
+            final String v when v.isNotEmpty => v,
+            _ => 'private',
+          },
+          mine: l['mine'] != false,
         );
       }
       return null;
@@ -108,3 +117,12 @@ ShoppingOverview? parseShoppingOverview(Object? json) {
 /// Maps the items of a list.
 List<ShoppingItem>? parseShoppingItems(Object? json) =>
     listOf<ShoppingItem>(json, _item);
+
+/// Maps `GET /api/auth/my-groups`.
+List<ShoppingGroup>? parseShoppingGroups(Object? json) =>
+    listOf<ShoppingGroup>(json, (g) {
+      if (g case {'id': final String id, 'name': final String name}) {
+        return ShoppingGroup(id: id, name: name);
+      }
+      return null;
+    });

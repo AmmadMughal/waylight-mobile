@@ -1430,6 +1430,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingOpen => 'Open list';
 
   @override
+  String get shoppingSharedEveryone => 'Shared with everyone';
+
+  @override
+  String shoppingSharedGroup(String group) {
+    return 'Shared with $group';
+  }
+
+  @override
+  String get shoppingSharedUnknownGroup => 'Shared with a group';
+
+  @override
   String calendarEventAdded(String title) {
     return 'Added $title.';
   }
