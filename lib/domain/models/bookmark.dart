@@ -31,6 +31,7 @@ final class Bookmark {
     required this.url,
     this.folderId = '',
     this.createdAt,
+    this.hasIcon = false,
   });
 
   /// The server's id.
@@ -47,6 +48,26 @@ final class Bookmark {
 
   /// When the bookmark was added.
   final DateTime? createdAt;
+
+  /// Whether the server stored a favicon (`GET /api/bookmarks/{id}/icon`).
+  final bool hasIcon;
+
+  /// Two letters for a tile without icon: the first letters of the first two
+  /// words ("AdGuard Home" is "AH"), or the first two letters of a single
+  /// word ("Nextcloud" is "NE"), as in the web interface.
+  String get initials {
+    final words = title
+        .trim()
+        .split(RegExp(r'[\s\-_.]+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    if (words.isEmpty) return '?';
+    String head(String word, int n) => String.fromCharCodes(word.runes.take(n));
+    final letters = words.length > 1
+        ? head(words.first, 1) + head(words[1], 1)
+        : head(words.first, 2);
+    return letters.toUpperCase();
+  }
 }
 
 /// How a bookmarks widget orders its links, as in the web interface.
