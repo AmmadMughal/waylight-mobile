@@ -145,7 +145,7 @@ class _WeatherCompact extends StatelessWidget {
     if (size == WidgetSize.strip) {
       return Row(
         children: [
-          Icon(iconOf(weather.condition), size: Dimens.iconSmall),
+          Icon(_nowIcon(weather), size: Dimens.iconSmall),
           const SizedBox(width: Dimens.gapSmall),
           Flexible(child: Text('$degrees · $sky')),
         ],
@@ -165,7 +165,7 @@ class _WeatherCompact extends StatelessWidget {
               ),
             ),
             const SizedBox(width: Dimens.gapSmall),
-            Icon(iconOf(weather.condition), semanticLabel: sky),
+            Icon(_nowIcon(weather), semanticLabel: sky),
           ],
         ),
         Text(sky, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -202,7 +202,7 @@ class _WeatherContent extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(iconOf(weather.condition), size: Dimens.iconLarge),
+            Icon(_nowIcon(weather), size: Dimens.iconLarge),
             const SizedBox(width: Dimens.gapCard),
             Expanded(
               child: Column(
@@ -265,33 +265,43 @@ class _WeatherContent extends StatelessWidget {
   }
 }
 
-/// The icon for [condition].
+/// The icon of the weather now: tile and detail ask the same question, so
+/// they show the same icon (#346).
+IconData _nowIcon(Weather weather) =>
+    iconOf(weather.condition, day: weather.isDayAt(DateTime.now()));
+
+/// The icon for [condition]; at night the clear and partly cloudy sky show
+/// the moon.
 @visibleForTesting
-IconData iconOf(WeatherCondition condition) => switch (condition) {
-  WeatherCondition.clearSky => Icons.wb_sunny_outlined,
-  WeatherCondition.mainlyClear ||
-  WeatherCondition.partlyCloudy => Icons.wb_cloudy_outlined,
-  WeatherCondition.overcast => Icons.cloud_outlined,
-  WeatherCondition.fog || WeatherCondition.rimeFog => Icons.foggy,
-  WeatherCondition.lightDrizzle ||
-  WeatherCondition.drizzle ||
-  WeatherCondition.denseDrizzle ||
-  WeatherCondition.lightRain ||
-  WeatherCondition.rain ||
-  WeatherCondition.heavyRain ||
-  WeatherCondition.rainShowers => Icons.water_drop_outlined,
-  WeatherCondition.freezingDrizzle ||
-  WeatherCondition.freezingRain => Icons.ac_unit,
-  WeatherCondition.lightSnow ||
-  WeatherCondition.snow ||
-  WeatherCondition.heavySnow ||
-  WeatherCondition.snowGrains ||
-  WeatherCondition.snowShowers => Icons.ac_unit,
-  WeatherCondition.violentShowers ||
-  WeatherCondition.thunderstorm ||
-  WeatherCondition.thunderstormWithHail => Icons.thunderstorm_outlined,
-  WeatherCondition.unknown => Icons.help_outline,
-};
+IconData iconOf(WeatherCondition condition, {bool day = true}) =>
+    switch (condition) {
+      WeatherCondition.clearSky when !day => Icons.nightlight_outlined,
+      WeatherCondition.mainlyClear ||
+      WeatherCondition.partlyCloudy when !day => Icons.nights_stay_outlined,
+      WeatherCondition.clearSky => Icons.wb_sunny_outlined,
+      WeatherCondition.mainlyClear ||
+      WeatherCondition.partlyCloudy => Icons.wb_cloudy_outlined,
+      WeatherCondition.overcast => Icons.cloud_outlined,
+      WeatherCondition.fog || WeatherCondition.rimeFog => Icons.foggy,
+      WeatherCondition.lightDrizzle ||
+      WeatherCondition.drizzle ||
+      WeatherCondition.denseDrizzle ||
+      WeatherCondition.lightRain ||
+      WeatherCondition.rain ||
+      WeatherCondition.heavyRain ||
+      WeatherCondition.rainShowers => Icons.water_drop_outlined,
+      WeatherCondition.freezingDrizzle ||
+      WeatherCondition.freezingRain => Icons.ac_unit,
+      WeatherCondition.lightSnow ||
+      WeatherCondition.snow ||
+      WeatherCondition.heavySnow ||
+      WeatherCondition.snowGrains ||
+      WeatherCondition.snowShowers => Icons.ac_unit,
+      WeatherCondition.violentShowers ||
+      WeatherCondition.thunderstorm ||
+      WeatherCondition.thunderstormWithHail => Icons.thunderstorm_outlined,
+      WeatherCondition.unknown => Icons.help_outline,
+    };
 
 /// The words for [condition], as in the web interface.
 @visibleForTesting
