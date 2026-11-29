@@ -114,6 +114,37 @@ void main() {
     expect(find.text('0'), findsNWidgets(2));
   });
 
+  testWidgets('the status leaves out example services (#347)', (tester) async {
+    data.json['/api/services'] = [
+      {'id': 'a', 'name': 'Sample', 'state': 'online', 'example': true},
+      {'id': 'b', 'name': 'NAS', 'state': 'offline'},
+    ];
+    await pump(
+      tester,
+      StatusOverviewWidget(widget: placement('status-overview')),
+    );
+    expect(find.text('NAS'), findsOneWidget);
+    expect(find.text('Sample'), findsNothing);
+    expect(find.text(l10nEn.servicesEmpty), findsNothing);
+  });
+
+  testWidgets('without own services the status offers to add one (#347)', (
+    tester,
+  ) async {
+    data.json['/api/services'] = [
+      {'id': 'a', 'name': 'Sample', 'state': 'online', 'example': true},
+    ];
+    await pump(
+      tester,
+      StatusOverviewWidget(widget: placement('status-overview')),
+    );
+    expect(find.text(l10nEn.servicesEmpty), findsOneWidget);
+    expect(find.text(l10nEn.servicesOnline), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('setUp')));
+    await tester.pumpAndSettle();
+    expect(links.opened.single.queryParameters, {'settings': 'services'});
+  });
+
   testWidgets('backups list problems first', (tester) async {
     await pump(tester, BackupsWidget(widget: placement('backup-status')));
 

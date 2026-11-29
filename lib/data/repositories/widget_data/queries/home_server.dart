@@ -136,6 +136,7 @@ List<MonitoredService>? parseServices(Object? json) {
           final String mac => mac.isNotEmpty,
           _ => false,
         },
+        example: s['example'] == true,
       );
     }
     return null;
