@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:waylight_mobile/data/repositories/actions/home_server_actions_repository.dart';
+import 'package:waylight_mobile/data/repositories/server/server_repository.dart';
 import 'package:waylight_mobile/data/repositories/widget_data/queries/home_server.dart';
 import 'package:waylight_mobile/domain/models/dashboard.dart';
 import 'package:waylight_mobile/domain/models/home_server.dart';
@@ -9,6 +10,7 @@ import 'package:waylight_mobile/routing/routes.dart';
 import 'package:waylight_mobile/ui/core/link_opener.dart';
 import 'package:waylight_mobile/ui/core/localization.dart';
 import 'package:waylight_mobile/ui/core/themes/dimens.dart';
+import 'package:waylight_mobile/ui/core/widgets/set_up_prompt.dart';
 import 'package:waylight_mobile/ui/core/widgets/tile_rows.dart';
 import 'package:waylight_mobile/ui/widgets/common/admin_actions.dart';
 import 'package:waylight_mobile/ui/widgets/common/compact_state_widget.dart';
@@ -146,9 +148,12 @@ class StatusOverviewWidget extends StatelessWidget {
         : context.l10n.statusOverviewTitle,
     query: servicesQuery,
     interval: const Duration(minutes: 1),
-    compact: (context, services, size) {
+    compact: (context, all, size) {
       final l10n = context.l10n;
-      if (services.isEmpty) return Text(l10n.servicesEmpty);
+      final services = _own(all);
+      if (services.isEmpty) {
+        return _NoOwnServices(compact: size == WidgetSize.strip);
+      }
       final down = services
           .where((s) => s.state == ServiceState.offline)
           .length;
@@ -174,7 +179,9 @@ class StatusOverviewWidget extends StatelessWidget {
         ],
       );
     },
-    builder: (context, services) {
+    builder: (context, all) {
+      final services = _own(all);
+      if (services.isEmpty) return const _NoOwnServices();
       int count(ServiceState s) => services.where((x) => x.state == s).length;
       final down = services
           .where((s) => s.state == ServiceState.offline)
@@ -212,6 +219,39 @@ class StatusOverviewWidget extends StatelessWidget {
       );
     },
   );
+}
+
+/// The services the status counts: sample data is left out (#347).
+List<MonitoredService> _own(List<MonitoredService> services) => [
+  for (final s in services)
+    if (!s.example) s,
+];
+
+/// The status without an own service: it says so instead of reporting that
+/// everything is up, and leads to the web interface to add one (#347).
+class _NoOwnServices extends StatelessWidget {
+  const _NoOwnServices({this.compact = false});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final server = context.read<ServerRepository>();
+    return SetUpPrompt(
+      compact: compact,
+      need: (
+        message: context.l10n.servicesEmpty,
+        onSetUp: () {
+          final base = server.active ?? server.current;
+          if (base == null) return;
+          final settings = base
+              .resolve('/')
+              .replace(queryParameters: {'settings': 'services'});
+          LinkOpener.of(context).open(settings).ignore();
+        },
+      ),
+    );
+  }
 }
 
 // The height, at normal text size, of the counts above the list of offline

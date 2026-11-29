@@ -49,6 +49,14 @@ void main() {
     expect(parseServices({'not': 'a list'}), isNull);
   });
 
+  test('reads the example flag of services; servers without it send none', () {
+    final list = parseServices([
+      {'id': 'a', 'name': 'Sample', 'state': 'online', 'example': true},
+      {'id': 'b', 'name': 'Own', 'state': 'online'},
+    ])!;
+    expect(list.map((s) => s.example), [true, false]);
+  });
+
   test('reads backups, countdowns, birthdays and prices of the demo', () {
     final backups = parseBackupSources(fixture('backup_status_sources'))!;
     expect(
