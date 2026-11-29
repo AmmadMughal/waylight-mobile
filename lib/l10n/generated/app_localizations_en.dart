@@ -279,6 +279,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookmarksTitle => 'Bookmarks';
 
   @override
+  String get quickLinksTitle => 'Quick links';
+
+  @override
   String get bookmarksEmpty => 'No bookmarks yet.';
 
   @override

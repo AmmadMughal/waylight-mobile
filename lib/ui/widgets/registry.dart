@@ -28,6 +28,7 @@ import 'package:waylight_mobile/ui/widgets/parcels/parcels_widget.dart';
 import 'package:waylight_mobile/ui/widgets/phonelist/phonelist_widget.dart';
 import 'package:waylight_mobile/ui/widgets/presence/presence_widget.dart';
 import 'package:waylight_mobile/ui/widgets/proxmox/proxmox_widget.dart';
+import 'package:waylight_mobile/ui/widgets/quick_links/quick_links_widget.dart';
 import 'package:waylight_mobile/ui/widgets/readlater/read_later_widget.dart';
 import 'package:waylight_mobile/ui/widgets/rss/rss_widget.dart';
 import 'package:waylight_mobile/ui/widgets/services/services_widget.dart';
@@ -177,6 +178,7 @@ const nativeWidgets = WidgetRegistry(
     'phonelist': PhoneListWidget.forPlacement,
     'photo-frame': PhotoFrameWidget.forPlacement,
     'proxmox': ProxmoxWidget.forPlacement,
+    'quicklinks': QuickLinksWidget.forPlacement,
     'radar': RadarWidget.forPlacement,
     'readlater': ReadLaterWidget.forPlacement,
     'releases': ListWidget.releases,

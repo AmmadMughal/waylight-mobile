@@ -584,6 +584,12 @@ abstract class AppLocalizations {
   /// **'Bookmarks'**
   String get bookmarksTitle;
 
+  /// Default title of the quick links widget.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick links'**
+  String get quickLinksTitle;
+
   /// Bookmarks widget without links.
   ///
   /// In en, this message translates to:
