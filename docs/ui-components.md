@@ -124,6 +124,17 @@ MessageBanner(
 )
 ```
 
+### UndoSnackListener
+
+Offers to undo a quick action (tick off, remove) in a snack bar. The view
+model holds the action back with `DeferredActions` (`lib/utils`) for five
+seconds, shows the change at once and sends it to the server when the time is
+over, so undo needs no server support and the item keeps its place. Wrap the
+widget in `UndoSnackListener(listenable: viewModel, takeOffer: viewModel.takeUndoOffer, ...)`.
+Held actions are sent when the view model is disposed. Actions without a known
+inverse (a button on a compact tile) are not undoable; choices on a compact
+tile are undone by choosing the previous one.
+
 Use it for failures of an action (below the button), for states of a
 screen (offline) and for information (why a search source cannot answer).
 Input errors belong to the field (`InputDecoration.errorText`), not into a

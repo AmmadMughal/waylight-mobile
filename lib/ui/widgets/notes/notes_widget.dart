@@ -11,6 +11,8 @@ import 'package:waylight_mobile/ui/core/widget_size_scope.dart';
 import 'package:waylight_mobile/ui/core/widgets/tile_rows.dart';
 import 'package:waylight_mobile/ui/core/widgets/view_model_host.dart';
 import 'package:waylight_mobile/ui/core/widgets/widget_frame.dart';
+import 'package:waylight_mobile/ui/widgets/common/error_snack_listener.dart';
+import 'package:waylight_mobile/ui/widgets/common/undo_snack_listener.dart';
 import 'package:waylight_mobile/ui/widgets/notes/notes_view_model.dart';
 
 /// The native view of the notes widget (#65): title and a one-line preview
@@ -39,44 +41,59 @@ class NotesWidget extends StatelessWidget {
         title: widget.title.isNotEmpty ? widget.title : context.l10n.notesTitle,
         load: viewModel.load,
         interval: const Duration(minutes: 10),
-        builder: (context, notes) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (notes.isEmpty)
-              Text(
-                scope == NotesScope.pinned
-                    ? context.l10n.notesNonePinned
-                    : context.l10n.notesNone,
-              ),
-            TileRows(
-              items: notes,
-              rowHeight: TileRows.twoLineRowHeight,
-              rowBuilder: (context, note) => InkWell(
-                onTap: () async {
-                  await context.push(
-                    Uri(
-                      path: Routes.note,
-                      queryParameters: {'id': note.id},
-                    ).toString(),
-                  );
-                  await viewModel.load.execute();
-                },
-                child: _NoteRow(note: note),
-              ),
+        builder: (context, loaded) => UndoSnackListener(
+          listenable: viewModel,
+          takeOffer: viewModel.takeUndoOffer,
+          child: ErrorSnackListener(
+            listenable: viewModel,
+            takeError: viewModel.takeLastError,
+            child: ListenableBuilder(
+              listenable: viewModel,
+              builder: (context, _) {
+                final notes = viewModel.visible(loaded);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (notes.isEmpty)
+                      Text(
+                        scope == NotesScope.pinned
+                            ? context.l10n.notesNonePinned
+                            : context.l10n.notesNone,
+                      ),
+                    TileRows(
+                      items: notes,
+                      rowHeight: TileRows.twoLineRowHeight,
+                      rowBuilder: (context, note) => InkWell(
+                        onTap: () async {
+                          final removed = await context.push<Note>(
+                            Uri(
+                              path: Routes.note,
+                              queryParameters: {'id': note.id},
+                            ).toString(),
+                          );
+                          if (removed != null) viewModel.remove(removed);
+                          await viewModel.load.execute();
+                        },
+                        child: _NoteRow(note: note),
+                      ),
+                    ),
+                    if (!WidgetSizeScope.inGrid(context))
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          icon: const Icon(Icons.add),
+                          label: Text(context.l10n.noteNew),
+                          onPressed: () async {
+                            await context.push(Routes.note);
+                            await viewModel.load.execute();
+                          },
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
-            if (!WidgetSizeScope.inGrid(context))
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  icon: const Icon(Icons.add),
-                  label: Text(context.l10n.noteNew),
-                  onPressed: () async {
-                    await context.push(Routes.note);
-                    await viewModel.load.execute();
-                  },
-                ),
-              ),
-          ],
+          ),
         ),
       ),
     );

@@ -1430,6 +1430,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingOpen => 'Open list';
 
   @override
+  String quickTickedOff(String name) {
+    return 'Ticked off: $name';
+  }
+
+  @override
+  String quickRemoved(String name) {
+    return 'Removed: $name';
+  }
+
+  @override
+  String get quickUndo => 'Undo';
+
+  @override
+  String quickChanged(String name) {
+    return 'Changed to $name';
+  }
+
+  @override
   String calendarEventAdded(String title) {
     return 'Added $title.';
   }
@@ -1479,9 +1497,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noteDelete => 'Delete';
-
-  @override
-  String get noteDeleteConfirm => 'Delete this note?';
 
   @override
   String get notePin => 'Pin';

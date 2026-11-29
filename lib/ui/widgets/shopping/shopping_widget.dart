@@ -12,6 +12,7 @@ import 'package:waylight_mobile/ui/core/widgets/tile_rows.dart';
 import 'package:waylight_mobile/ui/core/widgets/view_model_host.dart';
 import 'package:waylight_mobile/ui/core/widgets/widget_frame.dart';
 import 'package:waylight_mobile/ui/widgets/common/error_snack_listener.dart';
+import 'package:waylight_mobile/ui/widgets/common/undo_snack_listener.dart';
 import 'package:waylight_mobile/ui/widgets/shopping/shopping_view_model.dart';
 
 /// The native view of the shopping list widget (#145): tick off and add
@@ -84,79 +85,85 @@ class _ShoppingListState extends State<_ShoppingList> {
   }
 
   @override
-  Widget build(BuildContext context) => ErrorSnackListener(
+  Widget build(BuildContext context) => UndoSnackListener(
     listenable: widget.viewModel,
-    takeError: widget.viewModel.takeLastError,
-    child: ListenableBuilder(
+    takeOffer: widget.viewModel.takeUndoOffer,
+    child: ErrorSnackListener(
       listenable: widget.viewModel,
-      builder: (context, _) {
-        final l10n = context.l10n;
-        final vm = widget.viewModel;
-        final list = vm.list;
-        if (list == null) return Text(l10n.shoppingNotConfigured);
-        final items = vm.items;
-        final done = items.where((i) => i.done).length;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(list.name, style: Theme.of(context).textTheme.labelLarge),
-            TileRows(
-              items: items,
-              rowHeight: Dimens.tapTarget,
-              reserved: 24,
-              rowBuilder: (context, item) => CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                controlAffinity: ListTileControlAffinity.leading,
-                value: item.done,
-                onChanged: (_) => vm.toggle(item),
-                title: Text(
-                  item.summary,
-                  maxLines: WidgetSizeScope.inGrid(context) ? 1 : null,
-                  overflow: WidgetSizeScope.inGrid(context)
-                      ? TextOverflow.ellipsis
-                      : null,
-                  style: item.done
-                      ? const TextStyle(decoration: TextDecoration.lineThrough)
-                      : null,
-                ),
-              ),
-            ),
-            if (items.isEmpty) Text(l10n.shoppingEmpty),
-            // Adding and clearing are one tap away in the full view.
-            if (!WidgetSizeScope.inGrid(context)) ...[
-              const SizedBox(height: Dimens.gapTiny),
-              TextField(
-                controller: _input,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _add(),
-                decoration: InputDecoration(
-                  hintText: l10n.shoppingAdd,
-                  suffixIcon: IconButton(
-                    tooltip: l10n.shoppingAdd,
-                    icon: const Icon(Icons.add),
-                    onPressed: _add,
+      takeError: widget.viewModel.takeLastError,
+      child: ListenableBuilder(
+        listenable: widget.viewModel,
+        builder: (context, _) {
+          final l10n = context.l10n;
+          final vm = widget.viewModel;
+          final list = vm.list;
+          if (list == null) return Text(l10n.shoppingNotConfigured);
+          final items = vm.items;
+          final done = items.where((i) => i.done).length;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(list.name, style: Theme.of(context).textTheme.labelLarge),
+              TileRows(
+                items: items,
+                rowHeight: Dimens.tapTarget,
+                reserved: 24,
+                rowBuilder: (context, item) => CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: item.done,
+                  onChanged: (_) => vm.toggle(item),
+                  title: Text(
+                    item.summary,
+                    maxLines: WidgetSizeScope.inGrid(context) ? 1 : null,
+                    overflow: WidgetSizeScope.inGrid(context)
+                        ? TextOverflow.ellipsis
+                        : null,
+                    style: item.done
+                        ? const TextStyle(
+                            decoration: TextDecoration.lineThrough,
+                          )
+                        : null,
                   ),
                 ),
               ),
-              Wrap(
-                alignment: WrapAlignment.end,
-                children: [
-                  if (done > 0)
-                    TextButton(
-                      onPressed: vm.clearCompleted,
-                      child: Text(l10n.shoppingClear(done)),
+              if (items.isEmpty) Text(l10n.shoppingEmpty),
+              // Adding and clearing are one tap away in the full view.
+              if (!WidgetSizeScope.inGrid(context)) ...[
+                const SizedBox(height: Dimens.gapTiny),
+                TextField(
+                  controller: _input,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _add(),
+                  decoration: InputDecoration(
+                    hintText: l10n.shoppingAdd,
+                    suffixIcon: IconButton(
+                      tooltip: l10n.shoppingAdd,
+                      icon: const Icon(Icons.add),
+                      onPressed: _add,
                     ),
-                  TextButton(
-                    onPressed: () => context.push(Routes.shopping),
-                    child: Text(l10n.shoppingOpen),
                   ),
-                ],
-              ),
+                ),
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  children: [
+                    if (done > 0)
+                      TextButton(
+                        onPressed: vm.clearCompleted,
+                        child: Text(l10n.shoppingClear(done)),
+                      ),
+                    TextButton(
+                      onPressed: () => context.push(Routes.shopping),
+                      child: Text(l10n.shoppingOpen),
+                    ),
+                  ],
+                ),
+              ],
             ],
-          ],
-        );
-      },
+          );
+        },
+      ),
     ),
   );
 }

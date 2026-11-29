@@ -6,6 +6,7 @@ import 'package:waylight_mobile/domain/models/api_exception.dart';
 import 'package:waylight_mobile/domain/models/outbox.dart';
 import 'package:waylight_mobile/domain/models/todo.dart';
 import 'package:waylight_mobile/utils/command.dart';
+import 'package:waylight_mobile/utils/deferred_actions.dart';
 import 'package:waylight_mobile/utils/result.dart';
 
 /// The settings of a to-do widget, as the web interface stores them.
@@ -44,7 +45,9 @@ class TodosViewModel extends ChangeNotifier {
     required this._todosRepository,
     this._now = DateTime.now,
     this._outbox,
+    Duration undoWindow = DeferredActions.defaultWindow,
   }) {
+    _deferred = DeferredActions(window: undoWindow, onChange: notifyListeners);
     _outbox?.addListener(notifyListeners);
     load = Command0(_load)..execute().ignore();
     _loadRole().ignore();
@@ -56,6 +59,8 @@ class TodosViewModel extends ChangeNotifier {
   final TodosRepository _todosRepository;
   final DateTime Function() _now;
   final TodoOutbox? _outbox;
+  late final DeferredActions _deferred;
+  bool _disposed = false;
 
   /// Changes made offline that the server refused; the user decides (#24).
   List<Conflict> get conflicts => _outbox?.conflicts ?? const [];
@@ -82,8 +87,28 @@ class TodosViewModel extends ChangeNotifier {
   /// Loads the to-dos; run again to reload.
   late final Command0<List<Todo>> load;
 
-  /// The to-dos as shown, with changes not yet confirmed by the server.
-  List<Todo> get todos => _todos;
+  /// The to-dos as shown, with changes not yet confirmed by the server and
+  /// quick actions that can still be undone (#352).
+  List<Todo> get todos {
+    final shown = <Todo>[];
+    for (final todo in _todos) {
+      switch (_deferred.actionOf(todo.id)) {
+        case QuickAction.removed:
+          continue;
+        case QuickAction.tickedOff:
+          if (config.showDone) shown.add(todo.copyWith(done: true));
+        case null:
+          shown.add(todo);
+      }
+    }
+    return shown;
+  }
+
+  /// Sends the quick actions that still wait for their undo.
+  Future<void> flushQuickActions() => _deferred.flush();
+
+  /// The offer to undo the last quick action, once.
+  UndoOffer? takeUndoOffer() => _deferred.takeOffer();
 
   /// Whether the account may change to-dos; guests and kiosks may not.
   bool get canEdit => _canEdit;
@@ -152,9 +177,21 @@ class TodosViewModel extends ChangeNotifier {
     );
   }
 
-  /// Ticks [todo] off, or unticks it.
-  Future<void> toggle(Todo todo) =>
-      save(todo.copyWith(done: !todo.done), previous: todo);
+  /// Ticks [todo] off, or unticks it. Ticking off waits a few seconds so
+  /// that it can be undone; ticking it again meanwhile undoes it.
+  Future<void> toggle(Todo todo) async {
+    if (_deferred.undo(todo.id)) return;
+    if (todo.done) {
+      await save(todo.copyWith(done: false), previous: todo);
+      return;
+    }
+    _deferred.defer(
+      todo.id,
+      action: QuickAction.tickedOff,
+      name: todo.title,
+      commit: () => save(todo.copyWith(done: true), previous: todo),
+    );
+  }
 
   /// Stores a changed [todo]; [previous] is restored if that fails. Returns
   /// the error for the field, if the server refused the input.
@@ -181,8 +218,15 @@ class TodosViewModel extends ChangeNotifier {
     );
   }
 
-  /// Deletes [todo].
-  Future<void> delete(Todo todo) async {
+  /// Deletes [todo] after a few seconds, which leave time to undo it.
+  void delete(Todo todo) => _deferred.defer(
+    todo.id,
+    action: QuickAction.removed,
+    name: todo.title,
+    commit: () => _delete(todo),
+  );
+
+  Future<void> _delete(Todo todo) async {
     final server = _serverRepository.current;
     if (server == null) return;
     final before = _todos;
@@ -197,6 +241,8 @@ class TodosViewModel extends ChangeNotifier {
 
   /// Deletes all ticked-off to-dos.
   Future<void> clearCompleted() async {
+    // A tick-off that waits for its undo is part of "completed".
+    await _deferred.flush();
     final server = _serverRepository.current;
     if (server == null) return;
     final before = _todos;
@@ -212,7 +258,7 @@ class TodosViewModel extends ChangeNotifier {
   }
 
   /// Whether any shown to-do is ticked off.
-  bool get hasCompleted => _todos.any((t) => t.done);
+  bool get hasCompleted => todos.any((t) => t.done);
 
   void _replace(Todo todo) =>
       _setTodos([for (final t in _todos) t.id == todo.id ? todo : t]);
@@ -244,8 +290,17 @@ class TodosViewModel extends ChangeNotifier {
     }
   }
 
+  // Quick actions still waiting are sent when the view goes away; their
+  // late answers must not notify a disposed view model.
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
   @override
   void dispose() {
+    _deferred.flush().ignore();
+    _disposed = true;
     _outbox?.removeListener(notifyListeners);
     load.dispose();
     super.dispose();

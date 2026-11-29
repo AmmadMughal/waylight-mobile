@@ -5,6 +5,7 @@ import 'package:waylight_mobile/data/repositories/shopping/shopping_repository.d
 import 'package:waylight_mobile/domain/models/api_exception.dart';
 import 'package:waylight_mobile/domain/models/shopping.dart';
 import 'package:waylight_mobile/utils/command.dart';
+import 'package:waylight_mobile/utils/deferred_actions.dart';
 import 'package:waylight_mobile/utils/result.dart';
 
 /// The state of the shopping list widget (#145).
@@ -16,12 +17,16 @@ class ShoppingViewModel extends ChangeNotifier {
   ShoppingViewModel({
     required this._serverRepository,
     required this._shoppingRepository,
+    Duration undoWindow = DeferredActions.defaultWindow,
   }) {
+    _deferred = DeferredActions(window: undoWindow, onChange: notifyListeners);
     load = Command0(_load)..execute().ignore();
   }
 
   final ServerRepository _serverRepository;
   final ShoppingRepository _shoppingRepository;
+  late final DeferredActions _deferred;
+  bool _disposed = false;
 
   ShoppingList? _list;
   List<ShoppingList> _lists = const [];
@@ -45,11 +50,20 @@ class ShoppingViewModel extends ChangeNotifier {
     await load.execute();
   }
 
-  /// Open items first, then the ones in the basket.
-  List<ShoppingItem> get items => [
-    ..._items.where((i) => !i.done),
-    ..._items.where((i) => i.done),
-  ];
+  /// Open items first, then the ones in the basket; an item ticked off
+  /// that can still be undone (#352) is in the basket already.
+  List<ShoppingItem> get items {
+    final shown = [
+      for (final i in _items) _deferred.isPending(i.id) ? i.withDone(true) : i,
+    ];
+    return [...shown.where((i) => !i.done), ...shown.where((i) => i.done)];
+  }
+
+  /// Sends the quick actions that still wait for their undo.
+  Future<void> flushQuickActions() => _deferred.flush();
+
+  /// The offer to undo the last quick action, once.
+  UndoOffer? takeUndoOffer() => _deferred.takeOffer();
 
   /// The last refused change, once; the view shows it as a message.
   Exception? takeLastError() {
@@ -93,8 +107,20 @@ class ShoppingViewModel extends ChangeNotifier {
     }
   }
 
-  /// Ticks [item] off or on again.
+  /// Ticks [item] off or on again. Ticking off waits a few seconds so that
+  /// it can be undone; ticking it again meanwhile undoes it.
   Future<void> toggle(ShoppingItem item) async {
+    if (_deferred.undo(item.id)) return;
+    if (item.done) return _send(item);
+    _deferred.defer(
+      item.id,
+      action: QuickAction.tickedOff,
+      name: item.summary,
+      commit: () => _send(item),
+    );
+  }
+
+  Future<void> _send(ShoppingItem item) async {
     final (server, list) = (_serverRepository.current, _list);
     if (server == null || list == null) return;
     _replace(item.withDone(!item.done));
@@ -126,6 +152,7 @@ class ShoppingViewModel extends ChangeNotifier {
 
   /// Removes the items in the basket.
   Future<void> clearCompleted() async {
+    await _deferred.flush();
     final (server, list) = (_serverRepository.current, _list);
     if (server == null || list == null) return;
     final before = _items;
@@ -149,8 +176,17 @@ class ShoppingViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Quick actions still waiting are sent when the view goes away; their
+  // late answers must not notify a disposed view model.
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
   @override
   void dispose() {
+    _deferred.flush().ignore();
+    _disposed = true;
     load.dispose();
     super.dispose();
   }

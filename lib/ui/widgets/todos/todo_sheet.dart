@@ -81,7 +81,7 @@ class _TodoSheetState extends State<TodoSheet> {
   }
 
   void _delete() {
-    widget.viewModel.delete(widget.todo).ignore();
+    widget.viewModel.delete(widget.todo);
     Navigator.of(context).pop();
   }
 
