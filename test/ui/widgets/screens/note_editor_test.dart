@@ -18,8 +18,10 @@ import '../../../testing/pump_app.dart';
 
 void main() {
   late FakeNotesRepository notes;
+  Note? removed;
 
   setUp(() {
+    removed = null;
     notes = FakeNotesRepository()
       ..byId['n1'] = const Note(
         id: 'n1',
@@ -37,7 +39,8 @@ void main() {
           path: '/',
           builder: (context, state) => Scaffold(
             body: TextButton(
-              onPressed: () => context.push('/note'),
+              onPressed: () async =>
+                  removed = await context.push<Note>('/note'),
               child: const Text('open'),
             ),
           ),
@@ -110,13 +113,12 @@ void main() {
     expect(notes.byId['n1']!.version, 4);
   });
 
-  testWidgets('deletes a note after asking', (tester) async {
+  testWidgets('hands the note back to be removed', (tester) async {
     await open(tester, 'n1');
     await tester.tap(find.byTooltip(l10nEn.noteDelete));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, l10nEn.noteDelete));
-    await tester.pumpAndSettle();
-    expect(notes.changes, ['delete:n1']);
+    expect(removed?.id, 'n1');
+    expect(notes.changes, isEmpty); // the list sends it after the undo time
     expect(find.text('open'), findsOneWidget);
   });
 }

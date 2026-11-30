@@ -6,6 +6,7 @@ import 'package:waylight_mobile/ui/core/localization.dart';
 import 'package:waylight_mobile/ui/core/themes/dimens.dart';
 import 'package:waylight_mobile/ui/widgets/common/error_snack_listener.dart';
 import 'package:waylight_mobile/ui/widgets/common/tag_writer.dart';
+import 'package:waylight_mobile/ui/widgets/common/undo_snack_listener.dart';
 import 'package:waylight_mobile/ui/widgets/shopping/shared_mark.dart';
 import 'package:waylight_mobile/ui/widgets/shopping/shopping_view_model.dart';
 import 'package:waylight_mobile/utils/result.dart';
@@ -56,124 +57,128 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
   Widget build(BuildContext context) {
     final vm = widget.viewModel;
     final l10n = context.l10n;
-    return ErrorSnackListener(
+    return UndoSnackListener(
       listenable: vm,
-      takeError: vm.takeLastError,
-      child: ListenableBuilder(
-        listenable: Listenable.merge([vm, vm.load]),
-        builder: (context, _) {
-          final list = vm.list;
-          final done = vm.items.where((i) => i.done).length;
-          return Scaffold(
-            appBar: AppBar(
-              title: vm.lists.length > 1
-                  ? DropdownButton<String>(
-                      value: list?.id,
-                      underline: const SizedBox.shrink(),
-                      items: [
-                        for (final l in vm.lists)
-                          DropdownMenuItem(value: l.id, child: Text(l.name)),
-                      ],
-                      onChanged: (id) =>
-                          vm.select(vm.lists.firstWhere((l) => l.id == id)),
-                    )
-                  : Text(list?.name ?? l10n.shoppingTitle),
-              actions: [
-                if (defaultTargetPlatform == TargetPlatform.android)
-                  IconButton(
-                    key: const ValueKey('shopping.tag'),
-                    tooltip: l10n.tagShopping,
-                    icon: const Icon(Icons.nfc),
-                    onPressed: () => _writeTag().ignore(),
+      takeOffer: vm.takeUndoOffer,
+      child: ErrorSnackListener(
+        listenable: vm,
+        takeError: vm.takeLastError,
+        child: ListenableBuilder(
+          listenable: Listenable.merge([vm, vm.load]),
+          builder: (context, _) {
+            final list = vm.list;
+            final done = vm.items.where((i) => i.done).length;
+            return Scaffold(
+              appBar: AppBar(
+                title: vm.lists.length > 1
+                    ? DropdownButton<String>(
+                        value: list?.id,
+                        underline: const SizedBox.shrink(),
+                        items: [
+                          for (final l in vm.lists)
+                            DropdownMenuItem(value: l.id, child: Text(l.name)),
+                        ],
+                        onChanged: (id) =>
+                            vm.select(vm.lists.firstWhere((l) => l.id == id)),
+                      )
+                    : Text(list?.name ?? l10n.shoppingTitle),
+                actions: [
+                  if (defaultTargetPlatform == TargetPlatform.android)
+                    IconButton(
+                      key: const ValueKey('shopping.tag'),
+                      tooltip: l10n.tagShopping,
+                      icon: const Icon(Icons.nfc),
+                      onPressed: () => _writeTag().ignore(),
+                    ),
+                  if (done > 0)
+                    IconButton(
+                      tooltip: l10n.shoppingClear(done),
+                      icon: const Icon(Icons.remove_done),
+                      onPressed: vm.clearCompleted,
+                    ),
+                ],
+              ),
+              body: switch ((vm.load.result, list)) {
+                (Error(:final error), null) => Padding(
+                  padding: const EdgeInsets.all(Dimens.gap),
+                  child: Text(
+                    isNotConfigured(error)
+                        ? l10n.shoppingNotConfigured
+                        : l10n.errorMessage(error),
                   ),
-                if (done > 0)
-                  IconButton(
-                    tooltip: l10n.shoppingClear(done),
-                    icon: const Icon(Icons.remove_done),
-                    onPressed: vm.clearCompleted,
-                  ),
-              ],
-            ),
-            body: switch ((vm.load.result, list)) {
-              (Error(:final error), null) => Padding(
-                padding: const EdgeInsets.all(Dimens.gap),
-                child: Text(
-                  isNotConfigured(error)
-                      ? l10n.shoppingNotConfigured
-                      : l10n.errorMessage(error),
                 ),
-              ),
-              (_, null) when !vm.load.running => Padding(
-                padding: const EdgeInsets.all(Dimens.gap),
-                child: Text(l10n.shoppingNotConfigured),
-              ),
-              (_, null) => const Center(child: CircularProgressIndicator()),
-              _ => RefreshIndicator(
-                onRefresh: vm.load.execute,
-                child: ListView(
-                  children: [
-                    if (vm.sharedWith != null)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
+                (_, null) when !vm.load.running => Padding(
+                  padding: const EdgeInsets.all(Dimens.gap),
+                  child: Text(l10n.shoppingNotConfigured),
+                ),
+                (_, null) => const Center(child: CircularProgressIndicator()),
+                _ => RefreshIndicator(
+                  onRefresh: vm.load.execute,
+                  child: ListView(
+                    children: [
+                      if (vm.sharedWith != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            Dimens.gap,
+                            Dimens.gapSmall,
+                            Dimens.gap,
+                            0,
+                          ),
+                          child: SharedMark(share: vm.sharedWith),
+                        ),
+                      for (final item in vm.items)
+                        CheckboxListTile(
+                          controlAffinity: ListTileControlAffinity.leading,
+                          value: item.done,
+                          onChanged: (_) => vm.toggle(item),
+                          title: Text(
+                            item.summary,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(
+                                  decoration: item.done
+                                      ? TextDecoration.lineThrough
+                                      : null,
+                                ),
+                          ),
+                        ),
+                      if (vm.items.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.all(Dimens.gap),
+                          child: Text(l10n.shoppingEmpty),
+                        ),
+                    ],
+                  ),
+                ),
+              },
+              bottomNavigationBar: list == null
+                  ? null
+                  : SafeArea(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
                           Dimens.gap,
                           Dimens.gapSmall,
                           Dimens.gap,
-                          0,
+                          MediaQuery.viewInsetsOf(context).bottom +
+                              Dimens.gapSmall,
                         ),
-                        child: SharedMark(share: vm.sharedWith),
-                      ),
-                    for (final item in vm.items)
-                      CheckboxListTile(
-                        controlAffinity: ListTileControlAffinity.leading,
-                        value: item.done,
-                        onChanged: (_) => vm.toggle(item),
-                        title: Text(
-                          item.summary,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(
-                                decoration: item.done
-                                    ? TextDecoration.lineThrough
-                                    : null,
-                              ),
-                        ),
-                      ),
-                    if (vm.items.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.all(Dimens.gap),
-                        child: Text(l10n.shoppingEmpty),
-                      ),
-                  ],
-                ),
-              ),
-            },
-            bottomNavigationBar: list == null
-                ? null
-                : SafeArea(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        Dimens.gap,
-                        Dimens.gapSmall,
-                        Dimens.gap,
-                        MediaQuery.viewInsetsOf(context).bottom +
-                            Dimens.gapSmall,
-                      ),
-                      child: TextField(
-                        controller: _input,
-                        textInputAction: TextInputAction.done,
-                        onSubmitted: (_) => _add(),
-                        decoration: InputDecoration(
-                          hintText: l10n.shoppingAdd,
-                          suffixIcon: IconButton(
-                            tooltip: l10n.shoppingAdd,
-                            icon: const Icon(Icons.add),
-                            onPressed: _add,
+                        child: TextField(
+                          controller: _input,
+                          textInputAction: TextInputAction.done,
+                          onSubmitted: (_) => _add(),
+                          decoration: InputDecoration(
+                            hintText: l10n.shoppingAdd,
+                            suffixIcon: IconButton(
+                              tooltip: l10n.shoppingAdd,
+                              icon: const Icon(Icons.add),
+                              onPressed: _add,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

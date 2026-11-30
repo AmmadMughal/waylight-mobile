@@ -1435,6 +1435,24 @@ class AppLocalizationsDe extends AppLocalizations {
   String get shoppingOpen => 'Liste öffnen';
 
   @override
+  String quickTickedOff(String name) {
+    return 'Abgehakt: $name';
+  }
+
+  @override
+  String quickRemoved(String name) {
+    return 'Entfernt: $name';
+  }
+
+  @override
+  String get quickUndo => 'Rückgängig';
+
+  @override
+  String quickChanged(String name) {
+    return 'Gewechselt zu $name';
+  }
+
+  @override
   String get shoppingSharedEveryone => 'Mit allen geteilt';
 
   @override
@@ -1495,9 +1513,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get noteDelete => 'Löschen';
-
-  @override
-  String get noteDeleteConfirm => 'Diese Notiz löschen?';
 
   @override
   String get notePin => 'Anheften';

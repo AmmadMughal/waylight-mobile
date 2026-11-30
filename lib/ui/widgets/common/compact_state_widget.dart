@@ -179,13 +179,30 @@ class _ServerAction extends StatelessWidget {
   final CompactStateViewModel viewModel;
 
   Future<void> _run(BuildContext context, CompactChoice? choice) async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    // A choice is undone by choosing the one that was current before.
+    final before = action.choices.where((c) => c.selected).firstOrNull;
     await viewModel.act.execute((action, choice));
-    if (!context.mounted) return;
     if (viewModel.act.result case Error(:final error)) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text(context.l10n.errorMessage(error))),
+      messenger?.showSnackBar(
+        SnackBar(content: Text(l10n.errorMessage(error))),
       );
+      return;
     }
+    if (choice == null || before == null || before.id == choice.id) return;
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.quickChanged(compactTextOf(l10n, choice.label))),
+          persist: false,
+          action: SnackBarAction(
+            label: l10n.quickUndo,
+            onPressed: () => viewModel.act.execute((action, before)).ignore(),
+          ),
+        ),
+      );
   }
 
   @override
