@@ -105,6 +105,8 @@ Weather? parseWeather(Object? json) {
               final int p => p,
               _ => 0,
             },
+            sunrise: _instant(day['sunrise']),
+            sunset: _instant(day['sunset']),
           ),
         );
       } else {
@@ -116,7 +118,12 @@ Weather? parseWeather(Object? json) {
       apparentTemperature: apparent.toDouble(),
       condition: WeatherCondition.fromCode(code),
       days: parsed,
+      isDay: json['isDay'] != false,
     );
   }
   return null;
 }
+
+/// A moment such as the server's `sunrise`; `null` if absent or unreadable.
+DateTime? _instant(Object? value) =>
+    value is String ? DateTime.tryParse(value) : null;

@@ -151,14 +151,7 @@ class WeatherViewModel extends ChangeNotifier {
     if (server == null) return const Result.error(NotConnectedException());
     final result = await _weatherRepository.weather(server, lat: lat, lon: lon);
     return switch (result) {
-      Ok(:final value) => Result.ok(
-        Weather(
-          temperature: value.temperature,
-          apparentTemperature: value.apparentTemperature,
-          condition: value.condition,
-          days: value.days.take(config.days).toList(),
-        ),
-      ),
+      Ok(:final value) => Result.ok(value.withDays(config.days)),
       Error() => result,
     };
   }

@@ -26,6 +26,38 @@ void main() {
     expect(weather.days.first.max, 16);
   });
 
+  test('reads the day flag and the sun times; old servers read as day', () {
+    final weather = parseWeather({
+      'temperature': 3,
+      'apparentTemperature': 1,
+      'weatherCode': 0,
+      'isDay': false,
+      'days': [
+        {
+          'date': '2026-11-19',
+          'temperatureMin': 1,
+          'temperatureMax': 5,
+          'weatherCode': 0,
+          'sunrise': '2026-11-19T06:30:00Z',
+          'sunset': '2026-11-19T15:45:00Z',
+        },
+        {
+          'date': '2026-11-20',
+          'temperatureMin': 1,
+          'temperatureMax': 5,
+          'weatherCode': 0,
+          'sunrise': null,
+        },
+      ],
+    })!;
+    expect(weather.isDay, isFalse);
+    expect(weather.days.first.sunrise, DateTime.utc(2026, 11, 19, 6, 30));
+    expect(weather.days.first.sunset, DateTime.utc(2026, 11, 19, 15, 45));
+    expect(weather.days.last.sunrise, isNull);
+
+    expect(parseWeather(jsonDecode(demo))!.isDay, isTrue);
+  });
+
   test('rejects other JSON', () {
     expect(parseWeather(null), isNull);
     expect(parseWeather({'temperature': 'warm'}), isNull);

@@ -112,6 +112,7 @@ Bookmarks? parseBookmarks(Object? json) {
                   final String c => DateTime.tryParse(c),
                   _ => null,
                 },
+                hasIcon: b['hasIcon'] == true,
               ),
       ],
     );

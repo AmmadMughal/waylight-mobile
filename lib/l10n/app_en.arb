@@ -162,6 +162,8 @@
   "@notesPinned": {"description": "Screen reader label of a pinned note."},
   "bookmarksTitle": "Bookmarks",
   "@bookmarksTitle": {"description": "Default title of the bookmarks widget."},
+  "quickLinksTitle": "Quick links",
+  "@quickLinksTitle": {"description": "Default title of the quick links widget."},
   "bookmarksEmpty": "No bookmarks yet.",
   "@bookmarksEmpty": {"description": "Bookmarks widget without links."},
   "linkOpenFailed": "The link could not be opened.",

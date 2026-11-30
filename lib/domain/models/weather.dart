@@ -6,6 +6,8 @@ final class Weather {
     required this.apparentTemperature,
     required this.condition,
     required this.days,
+    this.isDay = true,
+    this._sunDays,
   });
 
   /// The temperature now, in °C.
@@ -19,6 +21,54 @@ final class Weather {
 
   /// Today and the next days.
   final List<ForecastDay> days;
+
+  /// Whether the sun was up at the place when the server fetched the
+  /// weather. Servers without the flag read as day.
+  final bool isDay;
+
+  final List<ForecastDay>? _sunDays;
+
+  /// The same weather with only the first [count] days shown. The sun times
+  /// of the other days stay known, so day and night stay right (#346).
+  Weather withDays(int count) => Weather(
+    temperature: temperature,
+    apparentTemperature: apparentTemperature,
+    condition: condition,
+    days: days.take(count).toList(),
+    isDay: isDay,
+    sunDays: _sunDays ?? days,
+  );
+
+  /// Whether the sun is up at the place at [now]. It follows sunrise and
+  /// sunset of the forecast days, so the answer stays right between two
+  /// fetches, like the server's own rule (Waylight-App/waylight#853); the
+  /// flag from the fetch is the fallback outside the known sun times.
+  bool isDayAt(DateTime now) {
+    DateTime? first;
+    DateTime? last;
+    var firstIsSunrise = false;
+    var day = isDay;
+    for (final d in _sunDays ?? days) {
+      for (final (at, rise) in [(d.sunrise, true), (d.sunset, false)]) {
+        if (at == null) continue;
+        if (first == null || at.isBefore(first)) {
+          first = at;
+          firstIsSunrise = rise;
+        }
+        if (!at.isAfter(now) && (last == null || at.isAfter(last))) {
+          last = at;
+          day = rise;
+        }
+      }
+    }
+    if (first == null) return isDay;
+    // Before the first sun event: the night before a sunrise, the day
+    // before a sunset.
+    if (last == null) return !firstIsSunrise;
+    // Past the last forecast day.
+    if (now.difference(last) > const Duration(hours: 24)) return isDay;
+    return day;
+  }
 }
 
 /// The forecast for one day.
@@ -30,6 +80,8 @@ final class ForecastDay {
     required this.max,
     required this.condition,
     required this.precipitationProbability,
+    this.sunrise,
+    this.sunset,
   });
 
   /// The local date of the day.
@@ -46,6 +98,12 @@ final class ForecastDay {
 
   /// The chance of rain or snow, 0–100 %.
   final int precipitationProbability;
+
+  /// When the sun rises, if the service knows (not in polar day or night).
+  final DateTime? sunrise;
+
+  /// When the sun sets, if the service knows.
+  final DateTime? sunset;
 }
 
 /// The kinds of weather the web interface tells apart.

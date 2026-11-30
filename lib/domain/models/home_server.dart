@@ -89,6 +89,7 @@ final class MonitoredService {
     this.latencyMs,
     this.certExpiresSoon = false,
     this.canWake = false,
+    this.example = false,
   });
 
   /// The server's id.
@@ -114,6 +115,10 @@ final class MonitoredService {
 
   /// Whether it has a MAC address, so it can be woken by Wake-on-LAN.
   final bool canWake;
+
+  /// Whether it comes from the sample data. The status leaves such tiles
+  /// out (#347); servers without the flag never send `true`.
+  final bool example;
 }
 
 /// The state of a monitored backup or job (`GET /api/backup-status/sources`).

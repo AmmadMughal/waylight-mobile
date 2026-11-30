@@ -281,6 +281,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get bookmarksTitle => 'Lesezeichen';
 
   @override
+  String get quickLinksTitle => 'Schnellzugriff';
+
+  @override
   String get bookmarksEmpty => 'Noch keine Lesezeichen.';
 
   @override
