@@ -1,7 +1,13 @@
 /// A shopping list (`GET /api/shopping/lists`).
 final class ShoppingList {
   /// Creates the list.
-  const ShoppingList({required this.id, required this.name, this.open = 0});
+  const ShoppingList({
+    required this.id,
+    required this.name,
+    this.open = 0,
+    this.visibility = 'private',
+    this.mine = true,
+  });
 
   /// The server's id.
   final String id;
@@ -11,6 +17,62 @@ final class ShoppingList {
 
   /// How many items are still open.
   final int open;
+
+  /// `private`, `everyone` or `group:<id>`.
+  final String visibility;
+
+  /// Whether the account owns the list.
+  final bool mine;
+
+  /// With whom the list is shared, or `null` for a private list.
+  ///
+  /// A group missing from [groups] (an admin's share, or a deleted group)
+  /// reads as an unnamed group.
+  ShoppingShare? sharedWith(List<ShoppingGroup> groups) {
+    if (visibility == 'everyone') return const SharedWithEveryone();
+    final id = visibility.startsWith(_groupPrefix)
+        ? visibility.substring(_groupPrefix.length)
+        : null;
+    if (id == null) return null;
+    for (final g in groups) {
+      if (g.id == id) return SharedWithGroup(g.name);
+    }
+    return const SharedWithGroup(null);
+  }
+
+  static const _groupPrefix = 'group:';
+}
+
+/// A group of the account (`GET /api/auth/my-groups`).
+final class ShoppingGroup {
+  /// Creates the group.
+  const ShoppingGroup({required this.id, required this.name});
+
+  /// The server's id.
+  final String id;
+
+  /// The group's name.
+  final String name;
+}
+
+/// With whom a shopping list is shared.
+sealed class ShoppingShare {
+  const ShoppingShare();
+}
+
+/// Shared with every account.
+final class SharedWithEveryone extends ShoppingShare {
+  /// Creates the share.
+  const SharedWithEveryone();
+}
+
+/// Shared with a group; [name] is `null` when the account does not know it.
+final class SharedWithGroup extends ShoppingShare {
+  /// Creates the share.
+  const SharedWithGroup(this.name);
+
+  /// The group's name, if known.
+  final String? name;
 }
 
 /// The lists and the one the account looks at.

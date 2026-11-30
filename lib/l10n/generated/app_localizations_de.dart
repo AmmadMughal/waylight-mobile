@@ -1435,6 +1435,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String get shoppingOpen => 'Liste öffnen';
 
   @override
+  String get shoppingSharedEveryone => 'Mit allen geteilt';
+
+  @override
+  String shoppingSharedGroup(String group) {
+    return 'Mit $group geteilt';
+  }
+
+  @override
+  String get shoppingSharedUnknownGroup => 'Mit einer Gruppe geteilt';
+
+  @override
   String calendarEventAdded(String title) {
     return '$title eingetragen.';
   }

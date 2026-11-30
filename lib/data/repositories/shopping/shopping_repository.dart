@@ -7,6 +7,9 @@ abstract interface class ShoppingRepository {
   /// The lists and the current one.
   Future<Result<ShoppingOverview>> overview(ServerAddress server);
 
+  /// The groups of the account, to name the groups lists are shared with.
+  Future<Result<List<ShoppingGroup>>> groups(ServerAddress server);
+
   /// The items of [listId].
   Future<Result<List<ShoppingItem>>> items(ServerAddress server, String listId);
 

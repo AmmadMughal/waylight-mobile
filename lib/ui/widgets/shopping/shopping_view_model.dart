@@ -25,6 +25,7 @@ class ShoppingViewModel extends ChangeNotifier {
 
   ShoppingList? _list;
   List<ShoppingList> _lists = const [];
+  List<ShoppingGroup> _groups = const [];
   List<ShoppingItem> _items = const [];
   Exception? _lastError;
 
@@ -36,6 +37,9 @@ class ShoppingViewModel extends ChangeNotifier {
 
   /// All lists the account can see.
   List<ShoppingList> get lists => _lists;
+
+  /// With whom the list shown is shared; `null` when it is private.
+  ShoppingShare? get sharedWith => _list?.sharedWith(_groups);
 
   /// Shows [list] instead; the choice lasts while the view model lives.
   Future<void> select(ShoppingList list) async {
@@ -76,6 +80,11 @@ class ShoppingViewModel extends ChangeNotifier {
                 orElse: () => lists.first,
               );
     }
+    // Names are a nicety: without them a group reads as an unnamed group.
+    _groups = switch (await _shoppingRepository.groups(server)) {
+      Ok(:final value) => value,
+      Error() => const [],
+    };
     final list = _list;
     if (list == null) {
       _items = const [];
