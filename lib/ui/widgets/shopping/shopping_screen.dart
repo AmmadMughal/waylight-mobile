@@ -7,6 +7,7 @@ import 'package:waylight_mobile/ui/core/themes/dimens.dart';
 import 'package:waylight_mobile/ui/widgets/common/error_snack_listener.dart';
 import 'package:waylight_mobile/ui/widgets/common/tag_writer.dart';
 import 'package:waylight_mobile/ui/widgets/common/undo_snack_listener.dart';
+import 'package:waylight_mobile/ui/widgets/shopping/shared_mark.dart';
 import 'package:waylight_mobile/ui/widgets/shopping/shopping_view_model.dart';
 import 'package:waylight_mobile/utils/result.dart';
 
@@ -115,6 +116,16 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
                   onRefresh: vm.load.execute,
                   child: ListView(
                     children: [
+                      if (vm.sharedWith != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            Dimens.gap,
+                            Dimens.gapSmall,
+                            Dimens.gap,
+                            0,
+                          ),
+                          child: SharedMark(share: vm.sharedWith),
+                        ),
                       for (final item in vm.items)
                         CheckboxListTile(
                           controlAffinity: ListTileControlAffinity.leading,

@@ -13,6 +13,7 @@ import 'package:waylight_mobile/ui/core/widgets/view_model_host.dart';
 import 'package:waylight_mobile/ui/core/widgets/widget_frame.dart';
 import 'package:waylight_mobile/ui/widgets/common/error_snack_listener.dart';
 import 'package:waylight_mobile/ui/widgets/common/undo_snack_listener.dart';
+import 'package:waylight_mobile/ui/widgets/shopping/shared_mark.dart';
 import 'package:waylight_mobile/ui/widgets/shopping/shopping_view_model.dart';
 
 /// The native view of the shopping list widget (#145): tick off and add
@@ -104,6 +105,7 @@ class _ShoppingListState extends State<_ShoppingList> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(list.name, style: Theme.of(context).textTheme.labelLarge),
+              SharedMark(share: vm.sharedWith),
               TileRows(
                 items: items,
                 rowHeight: Dimens.tapTarget,

@@ -129,6 +129,29 @@ void main() {
     expect(vm.list?.id, 'l2');
   });
 
+  testWidgets('the shopping screen names the group a list is shared with', (
+    tester,
+  ) async {
+    final shopping = FakeShoppingRepository()
+      ..lists = const [
+        ShoppingList(id: 'l1', name: 'Weekly shop', visibility: 'group:g1'),
+      ]
+      ..groupList = const [ShoppingGroup(id: 'g1', name: 'Family')];
+    final vm = ShoppingViewModel(
+      serverRepository: servers,
+      shoppingRepository: shopping,
+    );
+    addTearDown(vm.dispose);
+    await tester.pumpScreen(ShoppingScreen(viewModel: vm));
+    await tester.pumpAndSettle();
+    expect(find.text('Shared with Family'), findsOneWidget);
+
+    shopping.lists = const [ShoppingList(id: 'l1', name: 'Weekly shop')];
+    await vm.load.execute();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Shared with'), findsNothing);
+  });
+
   group('shopping undo', () {
     late FakeShoppingRepository shopping;
     late ShoppingViewModel vm;

@@ -584,6 +584,12 @@ abstract class AppLocalizations {
   /// **'Bookmarks'**
   String get bookmarksTitle;
 
+  /// Default title of the quick links widget.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick links'**
+  String get quickLinksTitle;
+
   /// Bookmarks widget without links.
   ///
   /// In en, this message translates to:
@@ -2581,6 +2587,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Changed to {name}'**
   String quickChanged(String name);
+
+  /// Mark on a shopping list that every account can see.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared with everyone'**
+  String get shoppingSharedEveryone;
+
+  /// Mark on a shopping list shared with a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared with {group}'**
+  String shoppingSharedGroup(String group);
+
+  /// Mark on a shopping list shared with a group the account does not know.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared with a group'**
+  String get shoppingSharedUnknownGroup;
 
   /// After a new event was saved.
   ///

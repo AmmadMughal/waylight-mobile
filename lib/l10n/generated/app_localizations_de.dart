@@ -281,6 +281,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get bookmarksTitle => 'Lesezeichen';
 
   @override
+  String get quickLinksTitle => 'Schnellzugriff';
+
+  @override
   String get bookmarksEmpty => 'Noch keine Lesezeichen.';
 
   @override
@@ -1448,6 +1451,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String quickChanged(String name) {
     return 'Gewechselt zu $name';
   }
+
+  @override
+  String get shoppingSharedEveryone => 'Mit allen geteilt';
+
+  @override
+  String shoppingSharedGroup(String group) {
+    return 'Mit $group geteilt';
+  }
+
+  @override
+  String get shoppingSharedUnknownGroup => 'Mit einer Gruppe geteilt';
 
   @override
   String calendarEventAdded(String title) {
