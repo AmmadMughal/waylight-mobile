@@ -17,7 +17,6 @@ class NoteEditorViewModel extends ChangeNotifier {
   }) {
     load = Command0(_load)..execute().ignore();
     save = Command1(_save);
-    delete = Command0(_delete);
   }
 
   /// The note being edited; empty for a new note.
@@ -33,9 +32,6 @@ class NoteEditorViewModel extends ChangeNotifier {
   /// Saves the draft; fails with `ApiFailure.conflict` when the note was
   /// changed elsewhere since it was loaded.
   late final Command1<Note, NoteDraft> save;
-
-  /// Deletes the note.
-  late final Command0<void> delete;
 
   /// The loaded note, or `null` for a new one or while loading.
   Note? get note => _note;
@@ -71,18 +67,10 @@ class NoteEditorViewModel extends ChangeNotifier {
     return result;
   }
 
-  Future<Result<void>> _delete() async {
-    final server = _serverRepository.current;
-    final current = _note;
-    if (server == null || current == null) return const Result.ok(null);
-    return _notesRepository.delete(server, current.id);
-  }
-
   @override
   void dispose() {
     load.dispose();
     save.dispose();
-    delete.dispose();
     super.dispose();
   }
 }

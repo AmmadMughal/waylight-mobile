@@ -128,4 +128,76 @@ void main() {
     await tester.pumpAndSettle();
     expect(vm.list?.id, 'l2');
   });
+
+  testWidgets('the shopping screen names the group a list is shared with', (
+    tester,
+  ) async {
+    final shopping = FakeShoppingRepository()
+      ..lists = const [
+        ShoppingList(id: 'l1', name: 'Weekly shop', visibility: 'group:g1'),
+      ]
+      ..groupList = const [ShoppingGroup(id: 'g1', name: 'Family')];
+    final vm = ShoppingViewModel(
+      serverRepository: servers,
+      shoppingRepository: shopping,
+    );
+    addTearDown(vm.dispose);
+    await tester.pumpScreen(ShoppingScreen(viewModel: vm));
+    await tester.pumpAndSettle();
+    expect(find.text('Shared with Family'), findsOneWidget);
+
+    shopping.lists = const [ShoppingList(id: 'l1', name: 'Weekly shop')];
+    await vm.load.execute();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Shared with'), findsNothing);
+  });
+
+  group('shopping undo', () {
+    late FakeShoppingRepository shopping;
+    late ShoppingViewModel vm;
+
+    setUp(() async {
+      shopping = FakeShoppingRepository()
+        ..itemList = const [
+          ShoppingItem(id: 'a', summary: 'Oat milk'),
+          ShoppingItem(id: 'b', summary: 'Bread'),
+        ];
+      vm = ShoppingViewModel(
+        serverRepository: servers,
+        shoppingRepository: shopping,
+      );
+      while (vm.load.result == null) {
+        await Future<void>.delayed(Duration.zero);
+      }
+    });
+    tearDown(() => vm.dispose());
+
+    test('ticking off shows at once and is sent after the undo time', () async {
+      await vm.toggle(vm.items.first);
+
+      expect(vm.items.map((i) => (i.id, i.done)), [('b', false), ('a', true)]);
+      expect(vm.takeUndoOffer()!.name, 'Oat milk');
+      expect(shopping.calls, isEmpty);
+      await vm.flushQuickActions();
+      expect(shopping.calls, ['done:a']);
+    });
+
+    test('undo and ticking again send nothing', () async {
+      await vm.toggle(vm.items.first);
+      vm.takeUndoOffer()!.undo();
+      await vm.toggle(vm.items.last);
+      await vm.toggle(vm.items.last);
+      await vm.flushQuickActions();
+
+      expect(vm.items.every((i) => !i.done), isTrue);
+      expect(shopping.calls, isEmpty);
+    });
+
+    test('clearing the basket sends waiting tick-offs first', () async {
+      await vm.toggle(vm.items.first);
+      await vm.clearCompleted();
+
+      expect(shopping.calls, ['done:a', 'clear']);
+    });
+  });
 }

@@ -10,6 +10,9 @@ class FakeShoppingRepository implements ShoppingRepository {
     ShoppingList(id: 'l1', name: 'Weekly shop'),
   ];
 
+  /// The groups of the account.
+  List<ShoppingGroup> groupList = const [];
+
   /// The items of every list.
   List<ShoppingItem> itemList = [];
 
@@ -27,6 +30,10 @@ class FakeShoppingRepository implements ShoppingRepository {
           current: lists.isEmpty ? '' : lists.first.id,
         ),
       );
+
+  @override
+  Future<Result<List<ShoppingGroup>>> groups(ServerAddress server) async =>
+      Result.ok(groupList);
 
   @override
   Future<Result<List<ShoppingItem>>> items(

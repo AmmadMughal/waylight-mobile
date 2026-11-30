@@ -6,7 +6,6 @@ import 'package:waylight_mobile/domain/models/note.dart';
 import 'package:waylight_mobile/ui/core/error_messages.dart';
 import 'package:waylight_mobile/ui/core/localization.dart';
 import 'package:waylight_mobile/ui/core/themes/dimens.dart';
-import 'package:waylight_mobile/ui/widgets/common/admin_actions.dart';
 import 'package:waylight_mobile/ui/widgets/common/summary_button.dart';
 import 'package:waylight_mobile/ui/widgets/notes/note_editor_view_model.dart';
 import 'package:waylight_mobile/utils/result.dart';
@@ -84,25 +83,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
   }
 
-  Future<void> _delete() async {
-    final l10n = context.l10n;
-    if (!await confirmAction(
-      context,
-      title: l10n.noteDeleteConfirm,
-      action: l10n.noteDelete,
-    )) {
-      return;
-    }
-    await _vm.delete.execute();
-    if (!mounted) return;
-    if (_vm.delete.result case Error(:final error)) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(context.l10n.errorMessage(error))));
-      return;
-    }
-    context.pop();
-  }
+  // The note list removes it after a few seconds, which leave time to undo.
+  void _delete() => context.pop(_vm.note);
 
   @override
   Widget build(BuildContext context) {

@@ -87,6 +87,11 @@ void main() {
     expect(find.text('Weekly shop'), findsOneWidget);
 
     await tester.tap(find.text('Oat milk'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Ticked off: Oat milk'), findsOneWidget);
+    expect(shopping.calls, isEmpty); // waits for the undo
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pump(const Duration(seconds: 6)); // the snack bar closes
     await tester.pumpAndSettle();
     expect(shopping.calls, ['done:ad041bd7faff2c6cca5027912d5e4151']);
 
@@ -107,6 +112,9 @@ void main() {
     await pump(tester, const ShoppingWidget(widget: shoppingPlacement));
 
     await tester.tap(find.text('Oat milk'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(seconds: 6)); // the change is sent
+    await tester.pump(const Duration(seconds: 6)); // the undo bar closes
     await tester.pumpAndSettle();
     final box = tester.widget<CheckboxListTile>(
       find.widgetWithText(CheckboxListTile, 'Oat milk'),

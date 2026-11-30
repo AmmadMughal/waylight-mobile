@@ -16,6 +16,7 @@ import 'package:waylight_mobile/ui/core/widgets/view_model_host.dart';
 import 'package:waylight_mobile/ui/core/widgets/widget_frame.dart';
 import 'package:waylight_mobile/ui/core/widgets/widget_preview.dart';
 import 'package:waylight_mobile/ui/widgets/common/compact_state_widget.dart';
+import 'package:waylight_mobile/ui/widgets/common/undo_snack_listener.dart';
 import 'package:waylight_mobile/ui/widgets/todos/conflicts_sheet.dart';
 import 'package:waylight_mobile/ui/widgets/todos/todo_sheet.dart';
 import 'package:waylight_mobile/ui/widgets/todos/todos_example.dart';
@@ -165,69 +166,73 @@ class _TodoListState extends State<_TodoList> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final viewModel = widget.viewModel;
-    return ListenableBuilder(
+    return UndoSnackListener(
       listenable: viewModel,
-      builder: (context, _) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (viewModel.conflicts.isNotEmpty &&
-              !WidgetSizeScope.inGrid(context))
-            Padding(
-              padding: const EdgeInsets.only(bottom: Dimens.gapSmall),
-              child: MessageBanner(
-                key: const ValueKey('todos.conflicts'),
-                kind: MessageKind.warning,
-                message: l10n.todosConflicts(viewModel.conflicts.length),
-                action: TextButton(
-                  onPressed: () => showConflicts(context, viewModel),
-                  child: Text(l10n.todosConflictsDecide),
+      takeOffer: viewModel.takeUndoOffer,
+      child: ListenableBuilder(
+        listenable: viewModel,
+        builder: (context, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (viewModel.conflicts.isNotEmpty &&
+                !WidgetSizeScope.inGrid(context))
+              Padding(
+                padding: const EdgeInsets.only(bottom: Dimens.gapSmall),
+                child: MessageBanner(
+                  key: const ValueKey('todos.conflicts'),
+                  kind: MessageKind.warning,
+                  message: l10n.todosConflicts(viewModel.conflicts.length),
+                  action: TextButton(
+                    onPressed: () => showConflicts(context, viewModel),
+                    child: Text(l10n.todosConflictsDecide),
+                  ),
                 ),
               ),
-            ),
-          if (viewModel.todos.isEmpty) Text(l10n.todosEmpty),
-          TileRows(
-            items: viewModel.todos,
-            rowHeight: Dimens.tapTarget,
-            rowBuilder: (context, todo) => _TodoRow(
-              todo: todo,
-              today: viewModel.today,
-              pending: viewModel.isPending(todo),
-              onToggle: viewModel.canEdit
-                  ? () => viewModel.toggle(todo).ignore()
-                  : null,
-              onEdit: viewModel.canEdit
-                  ? () => editTodo(context, viewModel, todo)
-                  : null,
-            ),
-          ),
-          // Adding and clearing are one tap away in the full view.
-          if (viewModel.canEdit && !WidgetSizeScope.inGrid(context)) ...[
-            const SizedBox(height: Dimens.gapSmall),
-            TextField(
-              key: const ValueKey('todos.new'),
-              controller: _title,
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _add(),
-              decoration: InputDecoration(
-                labelText: l10n.todosAddLabel,
-                errorText: _titleError,
-                suffixIcon: IconButton(
-                  tooltip: l10n.todosAdd,
-                  icon: const Icon(Icons.add),
-                  onPressed: _add,
-                ),
+            if (viewModel.todos.isEmpty) Text(l10n.todosEmpty),
+            TileRows(
+              items: viewModel.todos,
+              rowHeight: Dimens.tapTarget,
+              rowBuilder: (context, todo) => _TodoRow(
+                todo: todo,
+                today: viewModel.today,
+                pending: viewModel.isPending(todo),
+                onToggle: viewModel.canEdit
+                    ? () => viewModel.toggle(todo).ignore()
+                    : null,
+                onEdit: viewModel.canEdit
+                    ? () => editTodo(context, viewModel, todo)
+                    : null,
               ),
             ),
-            if (viewModel.hasCompleted)
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton(
-                  onPressed: () => viewModel.clearCompleted().ignore(),
-                  child: Text(l10n.todosClearCompleted),
+            // Adding and clearing are one tap away in the full view.
+            if (viewModel.canEdit && !WidgetSizeScope.inGrid(context)) ...[
+              const SizedBox(height: Dimens.gapSmall),
+              TextField(
+                key: const ValueKey('todos.new'),
+                controller: _title,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _add(),
+                decoration: InputDecoration(
+                  labelText: l10n.todosAddLabel,
+                  errorText: _titleError,
+                  suffixIcon: IconButton(
+                    tooltip: l10n.todosAdd,
+                    icon: const Icon(Icons.add),
+                    onPressed: _add,
+                  ),
                 ),
               ),
+              if (viewModel.hasCompleted)
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton(
+                    onPressed: () => viewModel.clearCompleted().ignore(),
+                    child: Text(l10n.todosClearCompleted),
+                  ),
+                ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

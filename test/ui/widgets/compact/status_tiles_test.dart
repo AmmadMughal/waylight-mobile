@@ -262,6 +262,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(compact.ran.single.$2, same(home));
+
+      expect(find.text('Changed to Home'), findsOneWidget);
+      tester.widget<SnackBarAction>(find.byType(SnackBarAction)).onPressed();
+      await tester.pumpAndSettle();
+      expect(compact.ran.last.$2, same(office)); // undo chooses it again
     });
   });
 }

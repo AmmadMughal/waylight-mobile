@@ -2,10 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
 import 'package:waylight_mobile/data/repositories/server/server_repository.dart';
 import 'package:waylight_mobile/data/repositories/weather/weather_repository.dart';
 import 'package:waylight_mobile/domain/models/api_exception.dart';
+import 'package:waylight_mobile/domain/models/compact_derived.dart';
 import 'package:waylight_mobile/domain/models/dashboard.dart';
 import 'package:waylight_mobile/domain/models/place.dart';
 import 'package:waylight_mobile/domain/models/weather.dart';
@@ -182,6 +182,63 @@ void main() {
     await pump(tester, {'lat': 1.0, 'lon': 2.0});
 
     expect(find.text(l10nEn.errorUnreachable), findsOneWidget);
+  });
+
+  testWidgets('tile, detail and home widget show one observation (#346)', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    // The server fetched at noon; it is night now.
+    weather.result = Result.ok(
+      Weather(
+        temperature: 14.2,
+        apparentTemperature: 12.8,
+        condition: WeatherCondition.partlyCloudy,
+        days: [
+          ForecastDay(
+            date: DateTime(now.year, now.month, now.day),
+            min: 8,
+            max: 16,
+            condition: WeatherCondition.partlyCloudy,
+            precipitationProbability: 10,
+            sunrise: now.add(const Duration(hours: 8)),
+            sunset: now.subtract(const Duration(hours: 2)),
+          ),
+        ],
+      ),
+    );
+    final home = compactWeather((weather.result as Ok<Weather>).value, now);
+    expect(home.title.text, '14 °C, feels like 13 °C');
+
+    await pump(tester, {'lat': 1.0, 'lon': 2.0}, tile: small);
+    expect(find.text('14 °C'), findsOneWidget);
+    expect(find.byIcon(Icons.nights_stay_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.wb_cloudy_outlined), findsNothing);
+
+    await pump(tester, {'lat': 1.0, 'lon': 2.0, 'days': 0});
+    expect(find.text('14 °C'), findsOneWidget);
+    expect(find.byIcon(Icons.nights_stay_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.wb_cloudy_outlined), findsNothing);
+  });
+
+  testWidgets('shows the sun by day (#346)', (tester) async {
+    await pump(tester, {'lat': 1.0, 'lon': 2.0, 'days': 0});
+    expect(find.byIcon(Icons.wb_cloudy_outlined), findsOneWidget);
+  });
+
+  test('night icons for the clear and partly cloudy sky (#346)', () {
+    expect(
+      iconOf(WeatherCondition.clearSky, day: false),
+      Icons.nightlight_outlined,
+    );
+    expect(
+      iconOf(WeatherCondition.partlyCloudy, day: false),
+      Icons.nights_stay_outlined,
+    );
+    expect(
+      iconOf(WeatherCondition.rain, day: false),
+      iconOf(WeatherCondition.rain),
+    );
   });
 
   test('every condition has words and an icon', () {
