@@ -2968,6 +2968,49 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editTabUndo => 'Undo';
 
   @override
+  String get tonightTitle => 'Tonight';
+
+  @override
+  String tonightTitleIn(String place) {
+    return 'Tonight in $place';
+  }
+
+  @override
+  String tonightDegrees(int value) {
+    return '$value°';
+  }
+
+  @override
+  String tonightFeels(int value) {
+    return 'feels $value°';
+  }
+
+  @override
+  String tonightEveningDry(int from, int to) {
+    return 'Evening $from° to $to°, dry';
+  }
+
+  @override
+  String tonightEveningRain(int from, int to, String time) {
+    return 'Evening $from° to $to°, rain from $time';
+  }
+
+  @override
+  String tonightMorning(int value) {
+    return 'Tomorrow morning $value°';
+  }
+
+  @override
+  String tonightMorningFrost(int value) {
+    return 'Tomorrow morning $value°, frost';
+  }
+
+  @override
+  String tonightSunset(String time) {
+    return 'Sunset $time';
+  }
+
+  @override
   String get widgetKindAdguard => 'AdGuard Home / Pi-hole';
 
   @override
