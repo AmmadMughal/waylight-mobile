@@ -270,7 +270,13 @@ GoRouter createRouter(
           serverRepository: context.read(),
           notesRepository: context.read(),
         ),
-        builder: (context, viewModel) => NoteEditorScreen(viewModel: viewModel),
+        builder: (context, viewModel) => NoteEditorScreen(
+          viewModel: viewModel,
+          onRemove: switch (state.extra) {
+            final NoteRemoval remove => remove,
+            _ => null,
+          },
+        ),
       ),
     ),
     GoRoute(
