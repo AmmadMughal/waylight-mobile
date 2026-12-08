@@ -65,12 +65,19 @@ jobs:
       # One APK without Google services (ADR 0008, #205); the check keeps
       # Firebase and Play services from coming back through a dependency.
       - run: flutter build apk --debug
-      - name: The APK contains no Google services
+      # The release build runs R8, which the release workflow relies on.
+      - run: flutter build apk --release
+      - name: The APKs contain no Google services
+        # The dex is extracted first, so a missing or broken APK fails the
+        # step instead of passing as a file without matches.
         run: |
-          if unzip -p build/app/outputs/flutter-apk/app-debug.apk 'classes*.dex' | grep -aqE 'com/google/(firebase|android/gms)'; then
-            echo "::error::The APK contains Firebase or Play services classes (ADR 0008)."
-            exit 1
-          fi
+          for apk in build/app/outputs/flutter-apk/app-{debug,release}.apk; do
+            unzip -p "$apk" 'classes*.dex' > "$RUNNER_TEMP/classes.dex"
+            if grep -aqE 'com/google/(firebase|android/gms)' "$RUNNER_TEMP/classes.dex"; then
+              echo "::error::$apk contains Firebase or Play services classes (ADR 0008)."
+              exit 1
+            fi
+          done
       # Test builds for real devices without a local Gradle build (#282).
       - name: Keep the APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
